@@ -26,6 +26,25 @@ KEYPOINT_EDGES = [
     (12, 14),
     (14, 16),
 ]
+KEYPOINT_NAMES = [
+    "nose",
+    "left_eye",
+    "right_eye",
+    "left_ear",
+    "right_ear",
+    "left_shoulder",
+    "right_shoulder",
+    "left_elbow",
+    "right_elbow",
+    "left_wrist",
+    "right_wrist",
+    "left_hip",
+    "right_hip",
+    "left_knee",
+    "right_knee",
+    "left_ankle",
+    "right_ankle",
+]
 
 
 class PoseDetector:
@@ -76,6 +95,20 @@ def draw_skeleton(frame, keypoints, threshold=0.3):
         )
 
 
+def print_keypoints(keypoints, threshold=0.3):
+    lines = []
+    for index, (y, x, score) in enumerate(keypoints):
+        if score < threshold:
+            continue
+        name = KEYPOINT_NAMES[index] if index < len(KEYPOINT_NAMES) else str(index)
+        lines.append(f"{name}: x={int(x)} y={int(y)} s={score:.2f}")
+
+    if not lines:
+        return
+
+    print(" | ".join(lines))
+
+
 def run_webcam():
     cap = cv2.VideoCapture(0)
     if not cap.isOpened():
@@ -83,16 +116,22 @@ def run_webcam():
 
     detector = PoseDetector()
     last_time = time.time()
+    last_print = 0.0
 
     while True:
         ret, frame = cap.read()
         if not ret:
             break
 
+        now = time.time()
+
         keypoints = detector.detect(frame)
         draw_skeleton(frame, keypoints)
+        if now - last_print >= 0.5:
+            print_keypoints(keypoints)
+            last_print = now
 
-        now = time.time()
+    
         fps = 1.0 / max(now - last_time, 1e-6)
         last_time = now
         cv2.putText(
