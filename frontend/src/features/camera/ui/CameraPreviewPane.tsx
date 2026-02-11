@@ -56,6 +56,12 @@ export function CameraPreviewPane(): JSX.Element {
           Latency: {poseEstimationSnapshot.inferenceLatencyMs.toFixed(1)} ms
         </span>
         <span className="status-chip">Visible Landmarks: {poseEstimationSnapshot.visibleLandmarkCount}</span>
+        <span className="status-chip">Judgment: {poseEstimationSnapshot.scoring.judgment}</span>
+        <span className="status-chip">Score: {poseEstimationSnapshot.scoring.totalScore}</span>
+        <span className="status-chip">Combo: {poseEstimationSnapshot.scoring.combo}</span>
+        <span className="status-chip">
+          Similarity: {(poseEstimationSnapshot.scoring.smoothedSimilarity * 100).toFixed(1)}%
+        </span>
         <button
           className="mirror-mode-button"
           type="button"
