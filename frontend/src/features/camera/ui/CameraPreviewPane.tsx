@@ -1,9 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useUserCameraStream } from "../hooks/useUserCameraStream";
-import { useLivePoseEstimation } from "../../pose/hooks/useLivePoseEstimation";
+import {
+  useLivePoseEstimation,
+  type LiveScoringSnapshot,
+} from "../../pose/hooks/useLivePoseEstimation";
 
-export function CameraPreviewPane(): JSX.Element {
+export type CameraPreviewPaneProps = {
+  scoringEnabled: boolean;
+  scoringSessionId: number;
+  onScoringSnapshotChange?: (snapshot: LiveScoringSnapshot) => void;
+};
+
+export function CameraPreviewPane({
+  scoringEnabled,
+  scoringSessionId,
+  onScoringSnapshotChange,
+}: CameraPreviewPaneProps): JSX.Element {
   const videoElementReference = useRef<HTMLVideoElement>(null);
   const overlayCanvasReference = useRef<HTMLCanvasElement>(null);
   const cameraStreamSnapshot = useUserCameraStream();
@@ -17,6 +30,8 @@ export function CameraPreviewPane(): JSX.Element {
     overlayCanvasReference,
     isEnabled: isPoseEstimationEnabled,
     mirrorModeEnabled,
+    scoringEnabled,
+    scoringSessionId,
   });
 
   useEffect(() => {
@@ -31,6 +46,10 @@ export function CameraPreviewPane(): JSX.Element {
 
     videoElementReference.current.srcObject = cameraStreamSnapshot.stream;
   }, [cameraStreamSnapshot.stream]);
+
+  useEffect(() => {
+    onScoringSnapshotChange?.(poseEstimationSnapshot.scoring);
+  }, [onScoringSnapshotChange, poseEstimationSnapshot.scoring]);
 
   return (
     <section className="camera-panel">

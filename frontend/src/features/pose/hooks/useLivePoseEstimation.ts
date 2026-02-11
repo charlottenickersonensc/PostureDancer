@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { drawPoseOverlay } from "../rendering/drawPoseOverlay";
 import { PoseLandmarkerService } from "../services/poseLandmarkerService";
@@ -32,6 +32,8 @@ export type UseLivePoseEstimationParameters = {
   overlayCanvasReference: RefObject<HTMLCanvasElement>;
   isEnabled: boolean;
   mirrorModeEnabled: boolean;
+  scoringEnabled: boolean;
+  scoringSessionId: number;
 };
 
 const metricsPublicationIntervalMs = 125;
@@ -59,6 +61,8 @@ export function useLivePoseEstimation({
   overlayCanvasReference,
   isEnabled,
   mirrorModeEnabled,
+  scoringEnabled,
+  scoringSessionId,
 }: UseLivePoseEstimationParameters): PoseEstimationSnapshot {
   const [poseEstimationSnapshot, setPoseEstimationSnapshot] = useState<PoseEstimationSnapshot>(
     createInitialPoseEstimationSnapshot(),
@@ -70,6 +74,7 @@ export function useLivePoseEstimation({
   const lastMetricsPublicationTimestampReference = useRef<number>(0);
   const lastConsoleLogTimestampReference = useRef<number>(0);
   const activeMirrorModeReference = useRef<boolean>(mirrorModeEnabled);
+  const activeScoringEnabledReference = useRef<boolean>(scoringEnabled);
   const referenceChoreographyFrameSourceReference = useRef<ReferenceChoreographyFrameSource>(
     new ReferenceChoreographyFrameSource(),
   );
@@ -80,18 +85,30 @@ export function useLivePoseEstimation({
   const latestRawSimilarityReference = useRef<number>(0);
   const latestSmoothedSimilarityReference = useRef<number>(0);
 
-  function resetLiveScoringMetrics(): void {
+  const resetLiveScoringMetrics = useCallback((): void => {
     choreographyStartTimestampReference.current = null;
     latestJudgmentReference.current = "N/A";
     latestTotalScoreReference.current = 0;
     latestComboReference.current = 0;
     latestRawSimilarityReference.current = 0;
     latestSmoothedSimilarityReference.current = 0;
-  }
+  }, []);
 
   useEffect(() => {
     activeMirrorModeReference.current = mirrorModeEnabled;
   }, [mirrorModeEnabled]);
+
+  useEffect(() => {
+    activeScoringEnabledReference.current = scoringEnabled;
+  }, [scoringEnabled]);
+
+  useEffect(() => {
+    resetLiveScoringMetrics();
+    setPoseEstimationSnapshot((currentSnapshot) => ({
+      ...currentSnapshot,
+      scoring: createInitialPoseEstimationSnapshot().scoring,
+    }));
+  }, [scoringSessionId, resetLiveScoringMetrics]);
 
   useEffect(() => {
     const videoElement = videoElementReference.current;
@@ -158,7 +175,7 @@ export function useLivePoseEstimation({
           );
 
           const playerLandmarks = mapPoseLandmarkerResultToPoseLandmarks(poseResult);
-          if (playerLandmarks) {
+          if (playerLandmarks && activeScoringEnabledReference.current) {
             if (choreographyStartTimestampReference.current === null) {
               choreographyStartTimestampReference.current = animationFrameTimestampMs;
             }
@@ -180,7 +197,7 @@ export function useLivePoseEstimation({
             latestRawSimilarityReference.current = scoringResult.rawSimilarity;
             latestSmoothedSimilarityReference.current = scoringResult.smoothedSimilarity;
             latestTotalScoreReference.current += scoringResult.scoreDelta;
-          } else {
+          } else if (!playerLandmarks) {
             latestJudgmentReference.current = "N/A";
             latestRawSimilarityReference.current = 0;
           }
@@ -265,7 +282,7 @@ export function useLivePoseEstimation({
       const renderingContext = activeOverlayCanvas.getContext("2d");
       renderingContext?.clearRect(0, 0, activeOverlayCanvas.width, activeOverlayCanvas.height);
     };
-  }, [isEnabled, overlayCanvasReference, videoElementReference]);
+  }, [isEnabled, overlayCanvasReference, resetLiveScoringMetrics, videoElementReference]);
 
   return poseEstimationSnapshot;
 }

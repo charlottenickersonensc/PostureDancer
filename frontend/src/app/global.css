@@ -92,6 +92,33 @@ body {
   background: rgba(145, 212, 244, 0.2);
 }
 
+.game-control-row {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.session-control-button {
+  border: 1px solid rgba(145, 212, 244, 0.7);
+  background: rgba(145, 212, 244, 0.12);
+  color: #d8f3ff;
+  border-radius: 999px;
+  padding: 0.45rem 0.95rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.session-control-button:hover:enabled {
+  background: rgba(145, 212, 244, 0.22);
+}
+
+.session-control-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .eyebrow-text {
   margin: 0;
   font-size: 0.78rem;
