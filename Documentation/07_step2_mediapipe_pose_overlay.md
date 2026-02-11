@@ -1,0 +1,413 @@
+# Step 2 - MediaPipe Pose Detection, Overlay Rendering, and Performance Metrics
+
+## What was implemented
+
+- Added MediaPipe Tasks Vision dependency for browser pose inference.
+- Added a dedicated pose service that loads the model and performs frame inference.
+- Added canvas-based skeleton rendering with visibility filtering.
+- Added a real-time pose loop hook using `requestAnimationFrame`.
+- Integrated overlay, live FPS/latency display, and mirror mode toggle into the camera UI.
+- Added periodic console timing logs for performance baselining.
+
+## Line-by-line explanation (new and modified lines)
+
+### File: `frontend/package.json` (modified)
+
+- Line 15: Adds `@mediapipe/tasks-vision` dependency required for in-browser pose detection.
+
+### File: `frontend/src/app/App.tsx` (modified)
+
+- Line 14: Updates hero text to reflect that real-time pose overlay is now active.
+
+### File: `frontend/src/app/global.css` (modified lines)
+
+- Line 39: Adds `position: relative` so overlay canvas can be absolutely positioned over video.
+- Line 48: Keeps dark fallback background for camera feed.
+- Line 51: Adds mirrored-video utility class selector.
+- Line 52: Applies horizontal flip for mirror mode.
+- Line 55: Adds overlay canvas selector.
+- Line 56: Positions canvas absolutely inside feed shell.
+- Line 57: Stretches canvas to all edges.
+- Line 58: Makes canvas width match wrapper.
+- Line 59: Makes canvas height match wrapper.
+- Line 60: Disables pointer events on overlay so controls remain clickable.
+- Line 80: Adds mirror toggle button selector.
+- Line 81: Sets button border color.
+- Line 82: Sets translucent button background.
+- Line 83: Sets button text color.
+- Line 84: Makes button pill-shaped.
+- Line 85: Sets button padding.
+- Line 86: Inherits font family from parent context.
+- Line 87: Sets compact button text size.
+- Line 88: Uses pointer cursor.
+- Line 91: Adds hover selector for mirror button.
+- Line 92: Makes hover background slightly more prominent.
+
+### File: `frontend/src/features/camera/ui/CameraPreviewPane.tsx` (modified)
+
+- Line 1: Extends React imports with `useState` for mirror mode toggle.
+- Line 4: Imports live pose estimation hook.
+- Line 8: Adds canvas ref for skeleton overlay rendering.
+- Line 10: Adds mirror mode state initialized as enabled.
+- Line 12: Computes whether pose inference loop should run.
+- Line 13: Requires both granted permission and non-null stream.
+- Line 15: Initializes pose hook with references and runtime settings.
+- Line 16: Passes video ref to pose hook.
+- Line 17: Passes overlay canvas ref to pose hook.
+- Line 18: Passes enablement gate to pose hook.
+- Line 19: Passes mirror mode flag to pose hook.
+- Line 40: Dynamically applies mirrored video class when mirror mode is enabled.
+- Line 45: Adds metadata-loaded callback to ensure playback starts.
+- Line 46: Calls `play()` and intentionally ignores returned promise.
+- Line 49: Adds overlay canvas element above video feed.
+- Line 53: Adds runtime pose status chip.
+- Line 54: Adds FPS metric chip.
+- Line 55: Opens latency chip content.
+- Line 56: Shows live inference latency in milliseconds.
+- Line 58: Adds visible landmark count chip.
+- Line 59: Opens mirror toggle button element.
+- Line 60: Applies mirror toggle button style class.
+- Line 61: Declares button type.
+- Line 62: Toggles mirror mode by inverting previous state value.
+- Line 64: Displays mirror toggle state in button text.
+- Line 67: Renders pose pipeline errors when model/loop fails.
+
+### File: `frontend/src/features/pose/constants/poseConnections.ts` (new)
+
+- Line 1: Exports immutable list of landmark-index connections for skeleton drawing.
+- Line 2: Connects nose to left eye inner path.
+- Line 3: Connects nose to right eye inner path.
+- Line 4: Connects left eye inner to left eye center.
+- Line 5: Connects left eye center to left eye outer.
+- Line 6: Connects right eye inner to right eye center.
+- Line 7: Connects right eye center to right eye outer.
+- Line 8: Connects mouth landmarks.
+- Line 9: Connects left shoulder to right shoulder.
+- Line 10: Connects left shoulder to left elbow.
+- Line 11: Connects left elbow to left wrist.
+- Line 12: Connects left wrist to left pinky.
+- Line 13: Connects left wrist to left index finger.
+- Line 14: Connects left wrist to left thumb.
+- Line 15: Connects left pinky to left index.
+- Line 16: Connects right shoulder to right elbow.
+- Line 17: Connects right elbow to right wrist.
+- Line 18: Connects right wrist to right pinky.
+- Line 19: Connects right wrist to right index finger.
+- Line 20: Connects right wrist to right thumb.
+- Line 21: Connects right pinky to right index.
+- Line 22: Connects left shoulder to left hip.
+- Line 23: Connects right shoulder to right hip.
+- Line 24: Connects hips across pelvis.
+- Line 25: Connects left hip to left knee.
+- Line 26: Connects right hip to right knee.
+- Line 27: Connects left knee to left ankle.
+- Line 28: Connects right knee to right ankle.
+- Line 29: Connects left ankle to left heel.
+- Line 30: Connects right ankle to right heel.
+- Line 31: Connects left heel to left foot index.
+- Line 32: Connects right heel to right foot index.
+- Line 33: Adds left ankle to left foot index helper line.
+- Line 34: Adds right ankle to right foot index helper line.
+- Line 35: Closes immutable connection list.
+
+### File: `frontend/src/features/pose/services/poseLandmarkerService.ts` (new)
+
+- Line 1: Starts imports from MediaPipe tasks package.
+- Line 2: Imports WASM fileset resolver utility.
+- Line 3: Imports pose landmarker class.
+- Line 4: Imports pose result type for typed return values.
+- Line 5: Closes import block.
+- Line 7: Declares MediaPipe package version used for CDN WASM path.
+- Line 8: Builds WASM assets URL using pinned package version.
+- Line 9: Declares static pose model asset URL.
+- Line 10: Stores hosted `.task` model path.
+- Line 12: Declares service class encapsulating model lifecycle.
+- Line 13: Stores initialized pose landmarker instance.
+- Line 14: Stores in-flight initialization promise to prevent duplicate loads.
+- Line 16: Declares async initializer returning model instance.
+- Line 17: Checks whether model already exists.
+- Line 18: Returns cached model when available.
+- Line 19: Closes cache-return branch.
+- Line 21: Checks whether initialization is already in progress.
+- Line 22: Starts initialization once and caches promise.
+- Line 23: Closes promise initialization guard.
+- Line 25: Awaits initialization promise and caches resolved model.
+- Line 26: Returns initialized model instance.
+- Line 27: Closes initialize method.
+- Line 29: Declares frame inference method for video mode.
+- Line 30: Guards against inference before initialization.
+- Line 31: Returns `null` when model is unavailable.
+- Line 32: Closes guard.
+- Line 34: Executes `detectForVideo` against current frame timestamp.
+- Line 35: Closes detection method.
+- Line 37: Declares explicit resource cleanup method.
+- Line 38: Guards against closing absent model.
+- Line 39: Returns early when no model exists.
+- Line 40: Closes guard.
+- Line 42: Closes MediaPipe resources.
+- Line 43: Clears model reference.
+- Line 44: Clears initialization promise reference.
+- Line 45: Closes dispose method.
+- Line 47: Declares private constructor helper for model creation.
+- Line 48: Resolves MediaPipe WASM fileset.
+- Line 50: Creates pose landmarker with configured options.
+- Line 51: Opens base model options.
+- Line 52: Passes hosted task model asset path.
+- Line 53: Requests GPU delegate for performance.
+- Line 54: Closes base options.
+- Line 55: Sets running mode to `VIDEO`.
+- Line 56: Limits inference to one pose.
+- Line 57: Sets detection confidence threshold.
+- Line 58: Sets pose presence threshold.
+- Line 59: Sets tracking confidence threshold.
+- Line 60: Closes create options object.
+- Line 61: Closes private creation method.
+- Line 62: Closes service class.
+
+### File: `frontend/src/features/pose/rendering/drawPoseOverlay.ts` (new)
+
+- Line 1: Imports pose result type.
+- Line 3: Imports skeleton connection map.
+- Line 5: Defines visibility cutoff to suppress unreliable joints.
+- Line 7: Declares internal lightweight landmark type.
+- Line 8: Stores normalized x coordinate.
+- Line 9: Stores normalized y coordinate.
+- Line 10: Stores optional landmark visibility score.
+- Line 11: Closes type definition.
+- Line 13: Declares x-axis projection helper.
+- Line 14: Converts normalized x into canvas pixel coordinate.
+- Line 15: Optionally mirrors x coordinate for mirror mode.
+- Line 16: Closes x projection helper.
+- Line 18: Declares y-axis projection helper.
+- Line 19: Converts normalized y into canvas pixel coordinate.
+- Line 20: Closes y projection helper.
+- Line 22: Declares helper for selecting first detected pose.
+- Line 23: Handles missing results or empty pose lists.
+- Line 24: Returns empty list when no pose exists.
+- Line 25: Closes no-pose branch.
+- Line 27: Returns first detected pose landmarks.
+- Line 28: Closes helper.
+- Line 30: Declares overlay renderer function.
+- Line 31: Receives canvas element to draw into.
+- Line 32: Receives video element as dimensional reference.
+- Line 33: Receives pose inference result.
+- Line 34: Receives mirror mode toggle.
+- Line 35: Declares numeric return type (visible landmark count).
+- Line 36: Reads video width.
+- Line 37: Reads video height.
+- Line 39: Guards against invalid zero-size video frames.
+- Line 40: Returns zero when frame dimensions are unavailable.
+- Line 41: Closes zero-dimension guard.
+- Line 43: Syncs canvas width with video width when needed.
+- Line 44: Updates canvas width.
+- Line 45: Closes width sync branch.
+- Line 47: Syncs canvas height with video height when needed.
+- Line 48: Updates canvas height.
+- Line 49: Closes height sync branch.
+- Line 51: Requests 2D rendering context.
+- Line 52: Guards against missing 2D context.
+- Line 53: Returns zero when canvas context is unavailable.
+- Line 54: Closes context guard.
+- Line 56: Clears previous frame overlay drawing.
+- Line 58: Extracts first pose landmarks from result.
+- Line 59: Returns early if no landmarks exist.
+- Line 60: Returns zero visible landmarks.
+- Line 61: Closes empty-pose branch.
+- Line 63: Sets line color for skeleton edges.
+- Line 64: Sets edge stroke width.
+- Line 65: Sets rounded line caps for smoother joints.
+- Line 67: Starts connection drawing loop.
+- Line 68: Reads source landmark for connection.
+- Line 69: Reads target landmark for connection.
+- Line 71: Skips invalid connection endpoints.
+- Line 72: Continues to next connection.
+- Line 73: Closes endpoint validity guard.
+- Line 75: Skips source points below visibility threshold.
+- Line 76: Continues to next connection.
+- Line 77: Closes source visibility guard.
+- Line 79: Skips target points below visibility threshold.
+- Line 80: Continues to next connection.
+- Line 81: Closes target visibility guard.
+- Line 83: Projects source x coordinate.
+- Line 84: Projects source y coordinate.
+- Line 85: Projects target x coordinate.
+- Line 86: Projects target y coordinate.
+- Line 88: Starts drawing edge path.
+- Line 89: Moves to source coordinate.
+- Line 90: Draws line to target coordinate.
+- Line 91: Strokes line on canvas.
+- Line 92: Closes connection loop.
+- Line 94: Sets fill color for landmark circles.
+- Line 96: Initializes visible landmark counter.
+- Line 97: Starts landmark drawing loop.
+- Line 98: Skips landmarks below visibility threshold.
+- Line 99: Continues to next landmark.
+- Line 100: Closes visibility guard.
+- Line 102: Projects landmark x coordinate.
+- Line 103: Projects landmark y coordinate.
+- Line 105: Starts landmark circle path.
+- Line 106: Draws circular marker at joint position.
+- Line 107: Fills joint marker.
+- Line 109: Increments visible landmark count.
+- Line 110: Closes landmark loop.
+- Line 112: Returns number of visible landmarks rendered.
+- Line 113: Closes renderer function.
+
+### File: `frontend/src/features/pose/hooks/useLivePoseEstimation.ts` (new)
+
+- Line 1: Imports React hooks and `RefObject` type.
+- Line 3: Imports overlay drawing function.
+- Line 4: Imports pose model service.
+- Line 6: Declares runtime status union for pose loop lifecycle.
+- Line 8: Declares shape of pose runtime snapshot state.
+- Line 9: Includes status field.
+- Line 10: Includes frames-per-second metric.
+- Line 11: Includes per-frame inference latency metric.
+- Line 12: Includes visible-landmark count metric.
+- Line 13: Includes optional error message field.
+- Line 14: Closes snapshot type.
+- Line 16: Declares typed input parameters for hook.
+- Line 17: Requires video element reference.
+- Line 18: Requires overlay canvas reference.
+- Line 19: Accepts enable/disable gate.
+- Line 20: Accepts mirror mode flag.
+- Line 21: Closes parameter type.
+- Line 23: Sets UI metrics publish interval to reduce flicker.
+- Line 24: Sets console performance log interval.
+- Line 26: Declares helper for initial snapshot creation.
+- Line 27: Starts initial snapshot object.
+- Line 28: Sets initial status to idle.
+- Line 29: Sets initial FPS to zero.
+- Line 30: Sets initial latency to zero.
+- Line 31: Sets initial visible landmark count to zero.
+- Line 32: Sets initial error message to null.
+- Line 33: Closes initial snapshot object.
+- Line 34: Closes helper function.
+- Line 36: Declares live pose estimation hook.
+- Line 37: Receives video ref from caller.
+- Line 38: Receives overlay canvas ref.
+- Line 39: Receives enable flag.
+- Line 40: Receives mirror-mode state.
+- Line 41: Closes destructured parameter list.
+- Line 42: Creates snapshot state with initial values.
+- Line 43: Uses helper function for initialization.
+- Line 44: Closes state initialization call.
+- Line 46: Creates persistent pose service instance reference.
+- Line 47: Creates ref storing active animation frame request ID.
+- Line 48: Creates ref storing previous frame timestamp.
+- Line 49: Creates ref storing last metric-publish timestamp.
+- Line 50: Creates ref storing last console-log timestamp.
+- Line 51: Creates ref storing latest mirror mode without restarting loop.
+- Line 53: Starts effect syncing mirror mode to ref.
+- Line 54: Writes latest mirror mode value to active ref.
+- Line 55: Closes mirror-mode sync effect.
+- Line 57: Starts main pose-loop effect.
+- Line 58: Reads current video element from ref.
+- Line 59: Reads current canvas element from ref.
+- Line 61: Handles disabled state or missing elements.
+- Line 62: Gets canvas context defensively when available.
+- Line 63: Clears overlay canvas.
+- Line 64: Resets runtime snapshot to initial state.
+- Line 65: Exits effect early when loop should not run.
+- Line 66: Closes disabled/missing guard.
+- Line 68: Reads shared pose service instance.
+- Line 69: Declares unmount flag for async safety.
+- Line 71: Declares async function that initializes and starts loop.
+- Line 72: Sets status to loading-model.
+- Line 73: Preserves prior fields while updating status.
+- Line 74: Writes loading status.
+- Line 75: Clears previous error state.
+- Line 76: Closes loading state update object.
+- Line 78: Starts initialization try block.
+- Line 79: Awaits pose model initialization.
+- Line 81: Handles early exit after unmount.
+- Line 82: Returns when component unmounted mid-init.
+- Line 83: Closes unmount guard.
+- Line 85: Sets status to running after successful init.
+- Line 86: Preserves prior snapshot fields.
+- Line 87: Writes running status.
+- Line 88: Clears error state.
+- Line 89: Closes running state update.
+- Line 91: Declares per-frame processing callback.
+- Line 92: Stops processing when unmounted.
+- Line 93: Returns early when unmounted.
+- Line 94: Closes unmount guard.
+- Line 96: Guards against unavailable video frame data.
+- Line 97: Requests next frame while waiting for data.
+- Line 98: Returns early.
+- Line 99: Closes ready-state guard.
+- Line 101: Captures frame start time.
+- Line 102: Runs model inference for current frame.
+- Line 103: Captures frame end time.
+- Line 105: Draws skeleton/landmarks and retrieves visible count.
+- Line 106: Passes overlay canvas.
+- Line 107: Passes video for dimensions.
+- Line 108: Passes current pose result.
+- Line 109: Passes current mirror mode from ref.
+- Line 110: Closes draw function call.
+- Line 112: Computes elapsed time from previous frame.
+- Line 113: Checks if a prior timestamp exists.
+- Line 114: Calculates delta between current and previous animation timestamps.
+- Line 115: Uses zero delta for first processed frame.
+- Line 117: Calculates instantaneous FPS.
+- Line 118: Handles first-frame zero-delta case.
+- Line 120: Calculates inference latency.
+- Line 122: Computes whether state metrics should be published this frame.
+- Line 123: Calculates elapsed time since last publication.
+- Line 124: Compares against publication interval threshold.
+- Line 126: Starts metrics publication block.
+- Line 127: Updates snapshot with new metrics.
+- Line 128: Preserves prior snapshot fields.
+- Line 129: Keeps status as running.
+- Line 130: Stores latest FPS.
+- Line 131: Stores latest latency.
+- Line 132: Stores latest visible landmark count.
+- Line 133: Clears error state.
+- Line 134: Closes metrics state update object.
+- Line 136: Stores timestamp of this metrics publication.
+- Line 137: Closes publication block.
+- Line 139: Starts periodic console logging condition.
+- Line 140: Computes elapsed time since last performance log.
+- Line 141: Compares elapsed time against log interval.
+- Line 142: Closes condition expression.
+- Line 143: Emits standardized performance log line.
+- Line 144: Formats FPS, latency, and visible landmark count.
+- Line 145: Closes `console.info` call.
+- Line 146: Updates last console log timestamp.
+- Line 147: Closes logging block.
+- Line 149: Stores current frame timestamp for next FPS calculation.
+- Line 150: Schedules next animation frame.
+- Line 151: Closes frame processor function.
+- Line 153: Starts frame loop by scheduling initial animation frame.
+- Line 154: Starts error handling block.
+- Line 155: Normalizes unknown initialization errors.
+- Line 156: Uses generic fallback when error is not an `Error` object.
+- Line 158: Updates snapshot to error state.
+- Line 159: Preserves prior fields.
+- Line 160: Sets status to `error`.
+- Line 161: Stores resolved error message.
+- Line 162: Closes error state update object.
+- Line 163: Closes catch block.
+- Line 164: Closes async startup function.
+- Line 166: Invokes async startup function.
+- Line 168: Starts effect cleanup function.
+- Line 169: Marks hook as unmounted.
+- Line 171: Checks whether RAF loop is active.
+- Line 172: Cancels active animation frame request.
+- Line 173: Closes RAF cancellation guard.
+- Line 175: Disposes pose service resources.
+- Line 177: Resets previous-frame timestamp.
+- Line 178: Resets metrics publication timestamp.
+- Line 179: Resets console log timestamp.
+- Line 181: Retrieves canvas context for cleanup.
+- Line 182: Clears overlay canvas on cleanup.
+- Line 183: Closes cleanup function.
+- Line 184: Closes effect dependency list.
+- Line 186: Returns current pose estimation snapshot.
+- Line 187: Closes hook function.
+
+## Validation notes
+
+- `npm install` could not be completed in this environment because dependency resolution stalled in the sandbox.
+- Because dependencies were not installed, local `npm run lint` and `npm run build` were not executed for this slice.
+- Implementation remains structured for immediate validation once dependencies are available.

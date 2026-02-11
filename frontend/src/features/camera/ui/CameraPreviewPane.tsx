@@ -1,10 +1,23 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useUserCameraStream } from "../hooks/useUserCameraStream";
+import { useLivePoseEstimation } from "../../pose/hooks/useLivePoseEstimation";
 
 export function CameraPreviewPane(): JSX.Element {
   const videoElementReference = useRef<HTMLVideoElement>(null);
+  const overlayCanvasReference = useRef<HTMLCanvasElement>(null);
   const cameraStreamSnapshot = useUserCameraStream();
+  const [mirrorModeEnabled, setMirrorModeEnabled] = useState<boolean>(true);
+
+  const isPoseEstimationEnabled =
+    cameraStreamSnapshot.permissionStatus === "granted" && cameraStreamSnapshot.stream !== null;
+
+  const poseEstimationSnapshot = useLivePoseEstimation({
+    videoElementReference,
+    overlayCanvasReference,
+    isEnabled: isPoseEstimationEnabled,
+    mirrorModeEnabled,
+  });
 
   useEffect(() => {
     if (!videoElementReference.current) {
@@ -24,16 +37,34 @@ export function CameraPreviewPane(): JSX.Element {
       <div className="camera-feed-shell">
         <video
           ref={videoElementReference}
-          className="camera-feed"
+          className={mirrorModeEnabled ? "camera-feed camera-feed-mirrored" : "camera-feed"}
           autoPlay
           muted
           playsInline
           aria-label="Webcam preview"
+          onLoadedMetadata={(event) => {
+            void event.currentTarget.play();
+          }}
         />
+        <canvas ref={overlayCanvasReference} className="camera-overlay-canvas" aria-hidden="true" />
       </div>
       <div className="camera-status-row">
         <span className="status-chip">Camera: {cameraStreamSnapshot.permissionStatus}</span>
+        <span className="status-chip">Pose: {poseEstimationSnapshot.status}</span>
+        <span className="status-chip">FPS: {poseEstimationSnapshot.framesPerSecond.toFixed(1)}</span>
+        <span className="status-chip">
+          Latency: {poseEstimationSnapshot.inferenceLatencyMs.toFixed(1)} ms
+        </span>
+        <span className="status-chip">Visible Landmarks: {poseEstimationSnapshot.visibleLandmarkCount}</span>
+        <button
+          className="mirror-mode-button"
+          type="button"
+          onClick={() => setMirrorModeEnabled((previousValue) => !previousValue)}
+        >
+          Mirror Mode: {mirrorModeEnabled ? "On" : "Off"}
+        </button>
         {cameraStreamSnapshot.errorMessage ? <span>{cameraStreamSnapshot.errorMessage}</span> : null}
+        {poseEstimationSnapshot.errorMessage ? <span>{poseEstimationSnapshot.errorMessage}</span> : null}
       </div>
     </section>
   );

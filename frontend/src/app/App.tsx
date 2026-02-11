@@ -11,8 +11,7 @@ export function App(): JSX.Element {
         <p className="eyebrow-text">PostureDancer MVP</p>
         <h1>Real-time browser dance scoring</h1>
         <p>
-          Webcam capture is now running in-browser. Next commit will add real-time pose detection and skeleton
-          overlay rendering.
+          Webcam capture and real-time pose overlay are now running directly in-browser with MediaPipe.
         </p>
       </section>
 
