@@ -1,0 +1,313 @@
+# Step 2 - Webcam Stream Management (Client-Only)
+
+## What was implemented
+
+- Added a dedicated webcam stream hook for browser camera permission and stream lifecycle handling.
+- Added a reusable camera preview UI component wired to that hook.
+- Integrated the camera preview into the root app screen.
+- Extended global styles for camera panel and status display.
+
+## Line-by-line explanation
+
+### File: `frontend/src/features/camera/hooks/useUserCameraStream.ts`
+
+- Line 1: Imports React hooks needed for stateful side effects.
+- Line 2: Adds spacing before type declarations.
+- Line 3: Declares strict union of camera permission states.
+- Line 4: Adds spacing before snapshot type.
+- Line 5: Declares aggregate return type for camera hook state.
+- Line 6: Adds permission status field.
+- Line 7: Adds active media stream field.
+- Line 8: Adds optional error message field.
+- Line 9: Closes snapshot type.
+- Line 10: Adds spacing before constraints constant.
+- Line 11: Declares camera track constraints object.
+- Line 12: Requests user-facing camera (selfie mode).
+- Line 13: Sets preferred capture width.
+- Line 14: Sets preferred capture height.
+- Line 15: Sets preferred and minimum frame rate.
+- Line 16: Closes constraints object.
+- Line 17: Adds spacing before hook function.
+- Line 18: Declares webcam hook returning typed snapshot.
+- Line 19: Initializes permission status state.
+- Line 20: Initializes media stream state.
+- Line 21: Initializes error message state.
+- Line 22: Adds spacing before side-effect setup.
+- Line 23: Starts one-time camera request effect.
+- Line 24: Creates cancellation flag for async safety.
+- Line 25: Stores locally acquired stream for cleanup.
+- Line 26: Adds spacing before async request function.
+- Line 27: Declares async function that requests media stream.
+- Line 28: Checks browser support for media device access.
+- Line 29: Sets status to error when API is unavailable.
+- Line 30: Stores human-readable browser support error.
+- Line 31: Exits early when unsupported.
+- Line 32: Closes unsupported branch.
+- Line 33: Adds spacing before permission request.
+- Line 34: Marks state as requesting while prompt is active.
+- Line 35: Adds spacing before request try block.
+- Line 36: Starts guarded camera request.
+- Line 37: Requests user media from browser.
+- Line 38: Passes video constraints.
+- Line 39: Explicitly disables audio capture.
+- Line 40: Closes `getUserMedia` call.
+- Line 41: Adds spacing before cancellation branch.
+- Line 42: Handles case where component unmounted during request.
+- Line 43: Stops all stream tracks to release camera device.
+- Line 44: Exits without mutating state after cancellation.
+- Line 45: Closes cancellation branch.
+- Line 46: Adds spacing before success state updates.
+- Line 47: Stores active stream in React state.
+- Line 48: Marks permission as granted.
+- Line 49: Starts error handling block.
+- Line 50: Checks cancellation before handling errors.
+- Line 51: Exits when cancelled to avoid stale updates.
+- Line 52: Closes cancellation guard.
+- Line 53: Adds spacing before error normalization.
+- Line 54: Starts normalized error message assignment.
+- Line 55: Converts unknown errors into readable fallback text.
+- Line 56: Adds spacing before status classification.
+- Line 57: Checks for denial-like error message.
+- Line 58: Marks permission as denied when access was refused.
+- Line 59: Starts fallback branch.
+- Line 60: Marks status as generic error for other failures.
+- Line 61: Closes status classification branch.
+- Line 62: Adds spacing before state update.
+- Line 63: Stores normalized error message.
+- Line 64: Closes catch block.
+- Line 65: Closes async request function.
+- Line 66: Adds spacing before invocation.
+- Line 67: Invokes async request function and ignores returned promise.
+- Line 68: Adds spacing before cleanup function.
+- Line 69: Starts effect cleanup callback.
+- Line 70: Sets cancellation flag.
+- Line 71: Checks whether local stream exists.
+- Line 72: Stops all tracks to release webcam on unmount.
+- Line 73: Closes stream existence branch.
+- Line 74: Closes cleanup callback.
+- Line 75: Closes effect with empty dependency array.
+- Line 76: Adds spacing before return object.
+- Line 77: Starts returned snapshot object.
+- Line 78: Returns permission status.
+- Line 79: Returns stream reference.
+- Line 80: Returns error message.
+- Line 81: Closes snapshot object.
+- Line 82: Closes hook function.
+
+### File: `frontend/src/features/camera/ui/CameraPreviewPane.tsx`
+
+- Line 1: Imports React hooks for DOM ref and side effects.
+- Line 2: Adds spacing between imports.
+- Line 3: Imports camera stream hook.
+- Line 4: Adds spacing before component declaration.
+- Line 5: Declares camera preview UI component.
+- Line 6: Creates typed ref for `<video>` element.
+- Line 7: Reads current camera stream snapshot.
+- Line 8: Adds spacing before stream attachment effect.
+- Line 9: Starts effect that synchronizes video element and stream state.
+- Line 10: Guards against null video reference.
+- Line 11: Exits if video element is not mounted yet.
+- Line 12: Closes null-ref guard.
+- Line 13: Adds spacing before stream branch.
+- Line 14: Handles absence of active stream.
+- Line 15: Clears existing `srcObject` when no stream is present.
+- Line 16: Exits early when stream is missing.
+- Line 17: Closes missing-stream branch.
+- Line 18: Adds spacing before stream assignment.
+- Line 19: Assigns current media stream to video element source.
+- Line 20: Closes effect with stream dependency.
+- Line 21: Adds spacing before JSX output.
+- Line 22: Starts returned JSX tree.
+- Line 23: Creates camera panel section container.
+- Line 24: Creates frame wrapper for rounded/overflow styling.
+- Line 25: Starts native video element.
+- Line 26: Binds DOM ref to video element.
+- Line 27: Applies camera-feed class for layout and mirror styling.
+- Line 28: Enables autoplay when stream becomes available.
+- Line 29: Mutes playback to avoid echo loops.
+- Line 30: Enables inline playback on mobile browsers.
+- Line 31: Adds accessibility label.
+- Line 32: Closes video element.
+- Line 33: Closes feed wrapper.
+- Line 34: Starts status/info row.
+- Line 35: Renders current permission state chip.
+- Line 36: Conditionally renders error message when present.
+- Line 37: Closes status row.
+- Line 38: Closes section container.
+- Line 39: Closes JSX return.
+- Line 40: Closes component function.
+
+### File: `frontend/src/app/App.tsx`
+
+- Line 1: Imports new camera preview pane component.
+- Line 2: Keeps game-state label import.
+- Line 3: Keeps environment snapshot hook import.
+- Line 4: Adds spacing before component function.
+- Line 5: Declares root app component.
+- Line 6: Reads runtime environment snapshot.
+- Line 7: Adds spacing before JSX output.
+- Line 8: Starts return expression.
+- Line 9: Keeps main app container.
+- Line 10: Keeps hero section wrapper.
+- Line 11: Keeps eyebrow text.
+- Line 12: Keeps title text.
+- Line 13: Opens updated status paragraph.
+- Line 14: States webcam capture milestone achieved.
+- Line 15: States next milestone (pose detection + overlay).
+- Line 16: Closes paragraph.
+- Line 17: Closes hero section.
+- Line 18: Adds spacing before status panel.
+- Line 19: Keeps status panel section.
+- Line 20: Keeps panel heading.
+- Line 21: Keeps description list.
+- Line 22: Keeps first metadata row wrapper.
+- Line 23: Keeps API label.
+- Line 24: Keeps API value.
+- Line 25: Closes first metadata row.
+- Line 26: Keeps second metadata row wrapper.
+- Line 27: Keeps client version label.
+- Line 28: Keeps client version value.
+- Line 29: Closes second metadata row.
+- Line 30: Keeps third metadata row wrapper.
+- Line 31: Keeps game state label.
+- Line 32: Keeps game state value.
+- Line 33: Closes third metadata row.
+- Line 34: Closes description list.
+- Line 35: Closes status panel.
+- Line 36: Adds spacing before camera pane.
+- Line 37: Renders new `CameraPreviewPane` section.
+- Line 38: Closes main container.
+- Line 39: Closes return expression.
+- Line 40: Closes component function.
+
+### File: `frontend/src/app/global.css`
+
+- Line 1: Opens root style scope.
+- Line 2: Keeps primary font stack.
+- Line 3: Keeps default text color.
+- Line 4: Keeps radial gradient background.
+- Line 5: Closes root scope.
+- Line 6: Adds spacing.
+- Line 7: Opens universal selector.
+- Line 8: Keeps box model normalization.
+- Line 9: Closes universal selector.
+- Line 10: Adds spacing.
+- Line 11: Opens body styling.
+- Line 12: Keeps margin reset.
+- Line 13: Keeps full viewport minimum height.
+- Line 14: Closes body styling.
+- Line 15: Adds spacing.
+- Line 16: Opens root-node styling.
+- Line 17: Keeps root minimum height.
+- Line 18: Closes root-node styling.
+- Line 19: Adds spacing.
+- Line 20: Opens application shell layout rule.
+- Line 21: Keeps grid layout.
+- Line 22: Keeps panel gap.
+- Line 23: Keeps max width.
+- Line 24: Keeps centered layout.
+- Line 25: Keeps shell padding.
+- Line 26: Closes shell layout.
+- Line 27: Adds spacing.
+- Line 28: Starts grouped panel selectors.
+- Line 29: Includes existing status panel selector.
+- Line 30: Adds new camera panel selector to shared card style.
+- Line 31: Keeps panel border styling.
+- Line 32: Keeps corner radius styling.
+- Line 33: Keeps panel background gradient.
+- Line 34: Keeps panel padding.
+- Line 35: Keeps blur effect.
+- Line 36: Closes grouped panel rule.
+- Line 37: Adds spacing.
+- Line 38: Opens camera feed wrapper style.
+- Line 39: Hides overflow for rounded clipping.
+- Line 40: Applies wrapper border radius.
+- Line 41: Applies subtle accent border.
+- Line 42: Closes feed wrapper style.
+- Line 43: Adds spacing.
+- Line 44: Opens camera video style.
+- Line 45: Makes video responsive to container width.
+- Line 46: Ensures video behaves as block element.
+- Line 47: Mirrors camera feed horizontally.
+- Line 48: Adds dark fallback background.
+- Line 49: Closes camera video style.
+- Line 50: Adds spacing.
+- Line 51: Opens camera status row style.
+- Line 52: Adds top spacing from video.
+- Line 53: Uses flex row layout.
+- Line 54: Centers row content vertically.
+- Line 55: Adds space between status items.
+- Line 56: Allows wrapping on smaller widths.
+- Line 57: Closes camera status row style.
+- Line 58: Adds spacing.
+- Line 59: Opens status chip style.
+- Line 60: Uses inline-block for compact badge.
+- Line 61: Applies accent border.
+- Line 62: Makes badge pill-shaped.
+- Line 63: Adds chip internal padding.
+- Line 64: Sets compact label size.
+- Line 65: Adds slight letter spacing.
+- Line 66: Closes status chip style.
+- Line 67: Adds spacing.
+- Line 68: Keeps eyebrow text selector.
+- Line 69: Keeps eyebrow margin reset.
+- Line 70: Keeps eyebrow font size.
+- Line 71: Keeps eyebrow tracking.
+- Line 72: Keeps uppercase transform.
+- Line 73: Keeps eyebrow accent color.
+- Line 74: Closes eyebrow rule.
+- Line 75: Adds spacing.
+- Line 76: Keeps heading selector start.
+- Line 77: Keeps heading selector continuation.
+- Line 78: Keeps heading margin reset.
+- Line 79: Closes heading rule.
+- Line 80: Adds spacing.
+- Line 81: Keeps h1 selector.
+- Line 82: Keeps h1 top margin.
+- Line 83: Keeps responsive h1 size.
+- Line 84: Closes h1 rule.
+- Line 85: Adds spacing.
+- Line 86: Keeps h2 selector.
+- Line 87: Keeps h2 font size.
+- Line 88: Keeps h2 margin bottom.
+- Line 89: Closes h2 rule.
+- Line 90: Adds spacing.
+- Line 91: Keeps paragraph selector.
+- Line 92: Keeps paragraph line height.
+- Line 93: Closes paragraph rule.
+- Line 94: Adds spacing.
+- Line 95: Keeps description list selector.
+- Line 96: Keeps description list margin reset.
+- Line 97: Keeps description list grid layout.
+- Line 98: Keeps description list gap.
+- Line 99: Closes description list rule.
+- Line 100: Adds spacing.
+- Line 101: Keeps `dt` selector.
+- Line 102: Keeps `dt` font size.
+- Line 103: Keeps uppercase transform.
+- Line 104: Keeps letter spacing.
+- Line 105: Keeps accent color.
+- Line 106: Closes `dt` rule.
+- Line 107: Adds spacing.
+- Line 108: Keeps `dd` selector.
+- Line 109: Keeps `dd` margin.
+- Line 110: Keeps monospace font stack.
+- Line 111: Keeps line-break behavior.
+- Line 112: Closes `dd` rule.
+- Line 113: Adds spacing.
+- Line 114: Opens responsive media query.
+- Line 115: Keeps shell selector in media query.
+- Line 116: Keeps compact shell padding.
+- Line 117: Closes shell media rule.
+- Line 118: Adds spacing.
+- Line 119: Keeps grouped panel selector start.
+- Line 120: Keeps status panel selector.
+- Line 121: Adds camera panel selector in responsive rule.
+- Line 122: Keeps compact panel padding.
+- Line 123: Closes panel media rule.
+- Line 124: Closes media query.
+
+## Validation notes
+
+- This slice is implemented fully client-side.
+- The next slice adds MediaPipe pose inference and skeleton overlay rendering.

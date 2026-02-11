@@ -26,12 +26,43 @@ body {
 }
 
 .hero-panel,
-.status-panel {
+.status-panel,
+.camera-panel {
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
   padding: 1.5rem;
   backdrop-filter: blur(6px);
+}
+
+.camera-feed-shell {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(145, 212, 244, 0.3);
+}
+
+.camera-feed {
+  width: 100%;
+  display: block;
+  transform: scaleX(-1);
+  background: #05070a;
+}
+
+.camera-status-row {
+  margin-top: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  display: inline-block;
+  border: 1px solid rgba(138, 200, 228, 0.5);
+  border-radius: 999px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
 }
 
 .eyebrow-text {
@@ -86,7 +117,8 @@ dd {
   }
 
   .hero-panel,
-  .status-panel {
+  .status-panel,
+  .camera-panel {
     padding: 1rem;
   }
 }

@@ -1,3 +1,4 @@
+import { CameraPreviewPane } from "../features/camera/ui/CameraPreviewPane";
 import { currentGameStateLabel } from "../features/game/state/gameState";
 import { useEnvironmentSnapshot } from "./useEnvironmentSnapshot";
 
@@ -10,7 +11,8 @@ export function App(): JSX.Element {
         <p className="eyebrow-text">PostureDancer MVP</p>
         <h1>Real-time browser dance scoring</h1>
         <p>
-          The frontend scaffold is ready. Next commit will connect webcam pose detection and score feedback loops.
+          Webcam capture is now running in-browser. Next commit will add real-time pose detection and skeleton
+          overlay rendering.
         </p>
       </section>
 
@@ -31,6 +33,8 @@ export function App(): JSX.Element {
           </div>
         </dl>
       </section>
+
+      <CameraPreviewPane />
     </main>
   );
 }
