@@ -1,0 +1,334 @@
+# Step 4 - Scoring Engine Foundation (Core Algorithm + Tests)
+
+## What was implemented
+
+- Added scoring domain types for frame inputs, outputs, judgments, and configuration.
+- Added weighted joint vector definitions for core body segments.
+- Added vector math utilities (vector creation, dot product, magnitude, cosine similarity).
+- Added frame scoring engine with:
+  - confidence gating
+  - weighted cosine similarity
+  - temporal smoothing
+  - threshold-based judgments (`Perfect`, `Good`, `Miss`)
+  - combo and per-frame score delta logic
+- Added Vitest unit tests for threshold behavior, smoothing, and confidence filtering.
+- Updated frontend scripts/dev dependencies to include test commands.
+
+## Line-by-line explanation
+
+### File: `frontend/package.json` (modified lines)
+
+- Line 13: Adds `test` script to execute unit tests in CI-friendly run mode.
+- Line 14: Adds `test:watch` script for local TDD loop.
+- Line 34: Adds `vitest` development dependency to run frontend unit tests.
+
+### File: `frontend/src/features/scoring/domain/scoringTypes.ts`
+
+- Line 1: Declares `PoseLandmark` type.
+- Line 2: Adds normalized/absolute x coordinate field.
+- Line 3: Adds normalized/absolute y coordinate field.
+- Line 4: Adds z-depth coordinate field.
+- Line 5: Adds visibility confidence field.
+- Line 6: Closes `PoseLandmark` type.
+- Line 8: Declares vector definition type used by scoring engine.
+- Line 9: Adds identifier for each joint-vector rule.
+- Line 10: Adds source landmark index.
+- Line 11: Adds target landmark index.
+- Line 12: Adds vector weight for weighted similarity.
+- Line 13: Closes `JointVectorDefinition` type.
+- Line 15: Declares allowed judgment labels.
+- Line 17: Declares frame-scoring input shape.
+- Line 18: Adds player landmarks array.
+- Line 19: Adds reference landmarks array.
+- Line 20: Adds previous smoothed similarity value.
+- Line 21: Adds current combo count.
+- Line 22: Closes input type.
+- Line 24: Declares frame-scoring result shape.
+- Line 25: Adds raw similarity output.
+- Line 26: Adds smoothed similarity output.
+- Line 27: Adds resolved judgment output.
+- Line 28: Adds score delta output.
+- Line 29: Adds updated combo output.
+- Line 30: Adds cumulative weight used output.
+- Line 31: Closes result type.
+- Line 33: Declares scoring configuration type.
+- Line 34: Adds confidence threshold field.
+- Line 35: Adds smoothing factor field.
+- Line 36: Adds perfect-threshold field.
+- Line 37: Adds good-threshold field.
+- Line 38: Closes config type.
+
+### File: `frontend/src/features/scoring/domain/jointVectorDefinitions.ts`
+
+- Line 1: Imports vector-definition type.
+- Line 3: Exports immutable core vector list.
+- Line 4: Defines left upper-arm vector and weight.
+- Line 5: Defines right upper-arm vector and weight.
+- Line 6: Defines left forearm vector and weight.
+- Line 7: Defines right forearm vector and weight.
+- Line 8: Defines left torso vector and weight.
+- Line 9: Defines right torso vector and weight.
+- Line 10: Defines left thigh vector and weight.
+- Line 11: Defines right thigh vector and weight.
+- Line 12: Defines left calf vector and weight.
+- Line 13: Defines right calf vector and weight.
+- Line 14: Closes vector definition list.
+
+### File: `frontend/src/features/scoring/services/vectorMath.ts`
+
+- Line 1: Declares `Vector3` type.
+- Line 2: Adds x component.
+- Line 3: Adds y component.
+- Line 4: Adds z component.
+- Line 5: Closes `Vector3` type.
+- Line 7: Declares vector-construction helper.
+- Line 8: Returns computed vector object.
+- Line 9: Computes x delta from start to end.
+- Line 10: Computes y delta from start to end.
+- Line 11: Computes z delta from start to end.
+- Line 12: Closes return object.
+- Line 13: Closes helper function.
+- Line 15: Declares dot-product helper.
+- Line 16: Computes scalar dot-product value.
+- Line 17: Closes helper function.
+- Line 19: Declares vector magnitude helper.
+- Line 20: Computes Euclidean norm.
+- Line 21: Closes helper function.
+- Line 23: Declares cosine-similarity helper.
+- Line 24: Computes denominator as product of magnitudes.
+- Line 25: Guards against zero-length vectors.
+- Line 26: Returns zero similarity when denominator is zero.
+- Line 27: Closes zero-division guard.
+- Line 29: Returns cosine similarity ratio.
+- Line 30: Closes helper function.
+- Line 32: Declares clamp helper for similarity range.
+- Line 33: Clamps similarity into `[0,1]` interval.
+- Line 34: Closes clamp function.
+
+### File: `frontend/src/features/scoring/services/poseScoringEngine.ts`
+
+- Line 1: Imports weighted joint vector definitions.
+- Line 2: Starts grouped type imports.
+- Line 3: Imports frame input type.
+- Line 4: Imports frame output type.
+- Line 5: Imports judgment union type.
+- Line 6: Imports pose landmark type.
+- Line 7: Imports scoring config type.
+- Line 8: Closes grouped type imports.
+- Line 9: Starts utility function imports.
+- Line 10: Imports similarity clamp helper.
+- Line 11: Imports cosine similarity helper.
+- Line 12: Imports vector construction helper.
+- Line 13: Closes utility import group.
+- Line 15: Declares default scoring configuration object.
+- Line 16: Sets default visibility confidence threshold.
+- Line 17: Sets default smoothing factor.
+- Line 18: Sets default `Perfect` threshold.
+- Line 19: Sets default `Good` threshold.
+- Line 20: Closes default configuration object.
+- Line 22: Declares confidence validation helper.
+- Line 23: Accepts player start landmark.
+- Line 24: Accepts player end landmark.
+- Line 25: Accepts reference start landmark.
+- Line 26: Accepts reference end landmark.
+- Line 27: Accepts confidence threshold parameter.
+- Line 28: Declares boolean return type.
+- Line 29: Starts compound confidence condition.
+- Line 30: Checks player start visibility.
+- Line 31: Checks player end visibility.
+- Line 32: Checks reference start visibility.
+- Line 33: Checks reference end visibility.
+- Line 34: Closes compound condition.
+- Line 35: Closes helper function.
+- Line 37: Declares judgment resolution helper.
+- Line 38: Accepts smoothed similarity.
+- Line 39: Accepts perfect threshold.
+- Line 40: Accepts good threshold.
+- Line 41: Declares judgment return type.
+- Line 42: Checks perfect condition.
+- Line 43: Returns `Perfect` for high similarity.
+- Line 44: Closes perfect branch.
+- Line 46: Checks good condition.
+- Line 47: Returns `Good` for mid similarity.
+- Line 48: Closes good branch.
+- Line 50: Returns `Miss` otherwise.
+- Line 51: Closes judgment helper.
+- Line 53: Declares per-frame score delta helper.
+- Line 54: Checks for miss result.
+- Line 55: Returns zero score for misses.
+- Line 56: Closes miss branch.
+- Line 58: Declares base score map for positive judgments.
+- Line 59: Sets base score for perfect.
+- Line 60: Sets base score for good.
+- Line 61: Closes base score map.
+- Line 63: Computes combo multiplier capped at 100 combo bonus steps.
+- Line 64: Returns rounded score delta.
+- Line 65: Closes score helper.
+- Line 67: Declares main frame scoring function.
+- Line 68: Accepts frame scoring input.
+- Line 69: Accepts optional config with defaults.
+- Line 70: Declares typed frame result return.
+- Line 71: Initializes weighted similarity accumulator.
+- Line 72: Initializes used-weight accumulator.
+- Line 74: Starts loop across configured joint vectors.
+- Line 75: Resolves player start landmark by vector index.
+- Line 76: Resolves player end landmark.
+- Line 77: Resolves reference start landmark.
+- Line 78: Continues reference start assignment expression.
+- Line 79: Resolves reference end landmark.
+- Line 81: Guards against missing landmarks.
+- Line 82: Skips current vector when data is incomplete.
+- Line 83: Closes missing-data guard.
+- Line 85: Computes confidence gate decision.
+- Line 86: Passes player start landmark.
+- Line 87: Passes player end landmark.
+- Line 88: Passes reference start landmark.
+- Line 89: Passes reference end landmark.
+- Line 90: Passes configured confidence threshold.
+- Line 91: Closes confidence helper call.
+- Line 93: Checks confidence decision.
+- Line 94: Skips vector contribution when confidence is low.
+- Line 95: Closes confidence gate.
+- Line 97: Builds player joint vector.
+- Line 98: Builds reference joint vector.
+- Line 99: Computes clamped cosine similarity.
+- Line 100: Passes vectors into cosine function.
+- Line 101: Closes similarity clamp call.
+- Line 103: Adds weighted similarity contribution.
+- Line 104: Adds vector weight to used-weight total.
+- Line 105: Closes loop.
+- Line 107: Computes weighted-average raw similarity.
+- Line 109: Computes exponentially smoothed similarity.
+- Line 110: Uses prior similarity contribution.
+- Line 111: Uses current raw similarity contribution.
+- Line 113: Resolves judgment from smoothed similarity.
+- Line 114: Passes smoothed similarity.
+- Line 115: Passes perfect threshold.
+- Line 116: Passes good threshold.
+- Line 117: Closes judgment resolution call.
+- Line 119: Resets combo on miss, increments otherwise.
+- Line 120: Computes score delta from judgment/combo.
+- Line 122: Starts return object.
+- Line 123: Returns raw similarity.
+- Line 124: Returns smoothed similarity.
+- Line 125: Returns judgment.
+- Line 126: Returns score delta.
+- Line 127: Returns updated combo.
+- Line 128: Returns total used weight.
+- Line 129: Closes return object.
+- Line 130: Closes scoring function.
+
+### File: `frontend/src/features/scoring/tests/poseScoringEngine.test.ts`
+
+- Line 1: Imports Vitest test helpers.
+- Line 3: Imports landmark type.
+- Line 4: Imports frame scoring function under test.
+- Line 6: Declares helper for generating default pose array.
+- Line 7: Returns array of 33 default landmarks.
+- Line 8: Sets default x value.
+- Line 9: Sets default y value.
+- Line 10: Sets default z value.
+- Line 11: Sets default visibility value.
+- Line 12: Closes default landmark object.
+- Line 13: Closes helper.
+- Line 15: Declares helper to create aligned player/reference poses.
+- Line 16: Creates baseline player landmarks array.
+- Line 17: Creates baseline reference landmarks array.
+- Line 19: Declares reusable landmark pattern list.
+- Line 20: Sets left shoulder coordinates.
+- Line 21: Sets right shoulder coordinates.
+- Line 22: Sets left elbow coordinates.
+- Line 23: Sets right elbow coordinates.
+- Line 24: Sets left wrist coordinates.
+- Line 25: Sets right wrist coordinates.
+- Line 26: Sets left hip coordinates.
+- Line 27: Sets right hip coordinates.
+- Line 28: Sets left knee coordinates.
+- Line 29: Sets right knee coordinates.
+- Line 30: Sets left ankle coordinates.
+- Line 31: Sets right ankle coordinates.
+- Line 32: Closes shared pattern array.
+- Line 34: Starts loop to copy same landmarks into player/reference arrays.
+- Line 35: Writes aligned landmark into player array.
+- Line 36: Writes aligned landmark into reference array.
+- Line 37: Closes pattern loop.
+- Line 39: Returns aligned pose sets.
+- Line 40: Closes aligned-pose helper.
+- Line 42: Starts test suite for score engine.
+- Line 43: Declares test for perfect-alignment path.
+- Line 44: Creates aligned test data.
+- Line 46: Calls scoring function with aligned inputs.
+- Line 47: Passes player landmarks.
+- Line 48: Passes reference landmarks.
+- Line 49: Uses high previous similarity to reflect stable sequence.
+- Line 50: Uses non-zero combo to validate combo increment.
+- Line 51: Closes scoring input.
+- Line 53: Asserts `Perfect` judgment.
+- Line 54: Asserts high raw similarity.
+- Line 55: Asserts score delta is positive.
+- Line 56: Asserts combo increment.
+- Line 57: Closes first test.
+- Line 59: Declares test for miss/reset behavior.
+- Line 60: Creates aligned data before perturbation.
+- Line 62: Overwrites left-elbow to collapse vector.
+- Line 63: Overwrites left-wrist to collapse vector.
+- Line 64: Overwrites right-elbow to collapse vector.
+- Line 65: Overwrites right-wrist to collapse vector.
+- Line 67: Calls scoring function with strict no-smoothing config.
+- Line 68: Opens frame input object.
+- Line 69: Passes perturbed player landmarks.
+- Line 70: Passes reference landmarks.
+- Line 71: Sets previous smoothed similarity to zero.
+- Line 72: Starts with positive combo.
+- Line 73: Closes frame input.
+- Line 74: Opens custom config object.
+- Line 75: Sets confidence threshold.
+- Line 76: Sets smoothing factor to 1 for raw-only evaluation.
+- Line 77: Sets perfect threshold.
+- Line 78: Sets good threshold.
+- Line 79: Closes custom config.
+- Line 80: Closes score call.
+- Line 82: Asserts miss judgment.
+- Line 83: Asserts combo reset.
+- Line 84: Asserts zero score delta.
+- Line 85: Closes second test.
+- Line 87: Declares confidence-gating test.
+- Line 88: Creates aligned test data.
+- Line 90: Drops player left shoulder visibility below threshold.
+- Line 91: Drops player right shoulder visibility below threshold.
+- Line 92: Drops reference left shoulder visibility below threshold.
+- Line 93: Drops reference right shoulder visibility below threshold.
+- Line 95: Calls scoring function.
+- Line 96: Passes modified player landmarks.
+- Line 97: Passes modified reference landmarks.
+- Line 98: Passes previous similarity baseline.
+- Line 99: Passes starting combo.
+- Line 100: Closes score call.
+- Line 102: Asserts reduced total used weight due to filtered vectors.
+- Line 103: Closes confidence-gating test.
+- Line 105: Declares temporal smoothing behavior test.
+- Line 106: Creates aligned test data.
+- Line 108: Calls scoring function with custom smoothing.
+- Line 109: Opens frame input.
+- Line 110: Passes player landmarks.
+- Line 111: Passes reference landmarks.
+- Line 112: Sets previous smoothed similarity baseline.
+- Line 113: Sets current combo baseline.
+- Line 114: Closes frame input.
+- Line 115: Opens custom config.
+- Line 116: Sets confidence threshold.
+- Line 117: Sets smoothing factor to 0.5.
+- Line 118: Sets perfect threshold.
+- Line 119: Sets good threshold.
+- Line 120: Closes custom config.
+- Line 121: Closes score call.
+- Line 123: Asserts high raw similarity.
+- Line 124: Asserts smoothed value moved upward from baseline.
+- Line 125: Asserts smoothed value is still below raw similarity.
+- Line 126: Closes smoothing test.
+- Line 127: Closes suite.
+
+## Validation notes
+
+- Dependency installation is still required before running `npm run test` locally.
+- The test suite is structured for Step 4 math and threshold behavior coverage once dependencies are installed.
