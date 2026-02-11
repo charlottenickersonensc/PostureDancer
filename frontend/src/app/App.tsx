@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { CameraPreviewPane } from "../features/camera/ui/CameraPreviewPane";
 import { salsaStepOneChoreography } from "../features/choreography/data/salsaStepOneChoreography";
+import { ReferenceVideoPane } from "../features/choreography/ui/ReferenceVideoPane";
 import { useGameplayStateMachine } from "../features/game/services/useGameplayStateMachine";
 import type { LiveScoringSnapshot } from "../features/pose/hooks/useLivePoseEstimation";
 import { ReferenceChoreographyFrameSource } from "../features/scoring/services/referenceChoreographyFrameSource";
@@ -13,6 +14,7 @@ export function App(): JSX.Element {
     return new ReferenceChoreographyFrameSource(salsaStepOneChoreography);
   }, []);
   const choreographyTrack = referenceChoreographyFrameSource.getTrack();
+  const referenceVideoSourcePath = "/Salsa_Step_1.mp4";
   const [liveScoringSnapshot, setLiveScoringSnapshot] = useState<LiveScoringSnapshot>({
     judgment: "N/A",
     totalScore: 0,
@@ -139,12 +141,19 @@ export function App(): JSX.Element {
         </div>
       </section>
 
-      <CameraPreviewPane
-        scoringEnabled={gameplayStateMachine.isScoringEnabled}
-        scoringSessionId={gameplayStateMachine.gameplayState.sessionId}
-        referenceChoreographyFrameSource={referenceChoreographyFrameSource}
-        onScoringSnapshotChange={setLiveScoringSnapshot}
-      />
+      <section className="training-surface-grid">
+        <ReferenceVideoPane
+          songTitle={choreographyTrack.songTitle}
+          artist={choreographyTrack.artist}
+          videoSourcePath={referenceVideoSourcePath}
+        />
+        <CameraPreviewPane
+          scoringEnabled={gameplayStateMachine.isScoringEnabled}
+          scoringSessionId={gameplayStateMachine.gameplayState.sessionId}
+          referenceChoreographyFrameSource={referenceChoreographyFrameSource}
+          onScoringSnapshotChange={setLiveScoringSnapshot}
+        />
+      </section>
     </main>
   );
 }
