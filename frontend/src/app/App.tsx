@@ -43,6 +43,9 @@ export function App(): JSX.Element {
           ),
         )
       : 0;
+  const shouldAutoPlayReferenceVideo =
+    gameplayStateMachine.gameplayState.phase === "countdown" ||
+    gameplayStateMachine.gameplayState.phase === "playing";
 
   return (
     <main className="application-shell">
@@ -146,6 +149,8 @@ export function App(): JSX.Element {
           songTitle={choreographyTrack.songTitle}
           artist={choreographyTrack.artist}
           videoSourcePath={referenceVideoSourcePath}
+          playbackSessionId={gameplayStateMachine.gameplayState.sessionId}
+          shouldAutoPlay={shouldAutoPlayReferenceVideo}
         />
         <CameraPreviewPane
           scoringEnabled={gameplayStateMachine.isScoringEnabled}
