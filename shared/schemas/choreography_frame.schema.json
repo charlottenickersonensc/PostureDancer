@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://posturedancer.dev/schemas/choreography_frame.schema.json",
+  "title": "ChoreographyFrame",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["timestamp_ms", "landmarks"],
+  "properties": {
+    "timestamp_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "landmarks": {
+      "type": "array",
+      "minItems": 17,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["x", "y", "z", "visibility"],
+        "properties": {
+          "x": { "type": "number", "minimum": 0, "maximum": 1 },
+          "y": { "type": "number", "minimum": 0, "maximum": 1 },
+          "z": { "type": "number" },
+          "visibility": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "joint_vectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "x", "y", "z"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "z": { "type": "number" }
+        }
+      }
+    },
+    "choreo_schema_version": {
+      "type": "string",
+      "pattern": "^v[0-9]+\\.[0-9]+$"
+    }
+  }
+}

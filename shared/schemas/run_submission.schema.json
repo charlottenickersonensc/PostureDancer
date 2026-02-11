@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://posturedancer.dev/schemas/run_submission.schema.json",
+  "title": "RunSubmission",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "song_id",
+    "difficulty",
+    "score_total",
+    "accuracy",
+    "max_combo",
+    "client_version"
+  ],
+  "properties": {
+    "song_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "normal", "hard", "expert"]
+    },
+    "score_total": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "accuracy": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "max_combo": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "client_version": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
