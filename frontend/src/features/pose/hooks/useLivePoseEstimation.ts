@@ -60,10 +60,15 @@ export function useLivePoseEstimation({
 
     if (!isEnabled || !videoElement || !overlayCanvas) {
       const renderingContext = overlayCanvas?.getContext("2d");
-      renderingContext?.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      if (renderingContext && overlayCanvas) {
+        renderingContext.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      }
       setPoseEstimationSnapshot(createInitialPoseEstimationSnapshot());
       return;
     }
+
+    const activeVideoElement: HTMLVideoElement = videoElement;
+    const activeOverlayCanvas: HTMLCanvasElement = overlayCanvas;
 
     const poseLandmarkerService = poseLandmarkerServiceReference.current;
     let hasUnmounted = false;
@@ -93,18 +98,21 @@ export function useLivePoseEstimation({
             return;
           }
 
-          if (videoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+          if (activeVideoElement.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
             animationFrameRequestReference.current = requestAnimationFrame(processVideoFrame);
             return;
           }
 
           const frameProcessingStartedAtMs = performance.now();
-          const poseResult = poseLandmarkerService.detectForVideo(videoElement, frameProcessingStartedAtMs);
+          const poseResult = poseLandmarkerService.detectForVideo(
+            activeVideoElement,
+            frameProcessingStartedAtMs,
+          );
           const frameProcessingEndedAtMs = performance.now();
 
           const visibleLandmarkCount = drawPoseOverlay(
-            overlayCanvas,
-            videoElement,
+            activeOverlayCanvas,
+            activeVideoElement,
             poseResult,
             activeMirrorModeReference.current,
           );
@@ -178,8 +186,8 @@ export function useLivePoseEstimation({
       lastMetricsPublicationTimestampReference.current = 0;
       lastConsoleLogTimestampReference.current = 0;
 
-      const renderingContext = overlayCanvas.getContext("2d");
-      renderingContext?.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+      const renderingContext = activeOverlayCanvas.getContext("2d");
+      renderingContext?.clearRect(0, 0, activeOverlayCanvas.width, activeOverlayCanvas.height);
     };
   }, [isEnabled, overlayCanvasReference, videoElementReference]);
 
