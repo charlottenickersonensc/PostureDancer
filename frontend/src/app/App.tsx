@@ -1,12 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { CameraPreviewPane } from "../features/camera/ui/CameraPreviewPane";
+import { salsaStepOneChoreography } from "../features/choreography/data/salsaStepOneChoreography";
 import { useGameplayStateMachine } from "../features/game/services/useGameplayStateMachine";
 import type { LiveScoringSnapshot } from "../features/pose/hooks/useLivePoseEstimation";
+import { ReferenceChoreographyFrameSource } from "../features/scoring/services/referenceChoreographyFrameSource";
 import { useEnvironmentSnapshot } from "./useEnvironmentSnapshot";
 
 export function App(): JSX.Element {
   const environmentSnapshot = useEnvironmentSnapshot();
+  const referenceChoreographyFrameSource = useMemo(() => {
+    return new ReferenceChoreographyFrameSource(salsaStepOneChoreography);
+  }, []);
+  const choreographyTrack = referenceChoreographyFrameSource.getTrack();
   const [liveScoringSnapshot, setLiveScoringSnapshot] = useState<LiveScoringSnapshot>({
     judgment: "N/A",
     totalScore: 0,
@@ -17,7 +23,24 @@ export function App(): JSX.Element {
   const gameplayStateMachine = useGameplayStateMachine({
     liveScore: liveScoringSnapshot.totalScore,
     liveCombo: liveScoringSnapshot.combo,
+    roundDurationMs: referenceChoreographyFrameSource.getDurationMs(),
   });
+  const choreographyTimestampMs =
+    gameplayStateMachine.gameplayState.phase === "playing"
+      ? gameplayStateMachine.gameplayState.elapsedPlayingMs
+      : 0;
+  const activeChoreographyStep = referenceChoreographyFrameSource.getStepAt(choreographyTimestampMs);
+  const activeStepProgressRatio =
+    activeChoreographyStep && activeChoreographyStep.endMs > activeChoreographyStep.startMs
+      ? Math.min(
+          1,
+          Math.max(
+            0,
+            (choreographyTimestampMs - activeChoreographyStep.startMs) /
+              (activeChoreographyStep.endMs - activeChoreographyStep.startMs),
+          ),
+        )
+      : 0;
 
   return (
     <main className="application-shell">
@@ -25,7 +48,8 @@ export function App(): JSX.Element {
         <p className="eyebrow-text">PostureDancer MVP</p>
         <h1>Real-time browser dance scoring</h1>
         <p>
-          Webcam capture and real-time pose overlay are now running directly in-browser with MediaPipe.
+          Webcam capture, choreography tracking, and real-time pose scoring now run directly in-browser
+          with MediaPipe.
         </p>
       </section>
 
@@ -43,6 +67,30 @@ export function App(): JSX.Element {
           <div>
             <dt>Current Game State</dt>
             <dd>{gameplayStateMachine.gameplayState.phase}</dd>
+          </div>
+          <div>
+            <dt>Song</dt>
+            <dd>{choreographyTrack.songTitle}</dd>
+          </div>
+          <div>
+            <dt>Artist</dt>
+            <dd>{choreographyTrack.artist}</dd>
+          </div>
+          <div>
+            <dt>Current Step</dt>
+            <dd>{activeChoreographyStep?.label ?? "No step available"}</dd>
+          </div>
+          <div>
+            <dt>Coaching Cue</dt>
+            <dd>{activeChoreographyStep?.cue ?? "No cue available"}</dd>
+          </div>
+          <div>
+            <dt>Step Progress</dt>
+            <dd>
+              {gameplayStateMachine.gameplayState.phase === "playing"
+                ? `${(activeStepProgressRatio * 100).toFixed(0)}%`
+                : "-"}
+            </dd>
           </div>
           <div>
             <dt>Countdown</dt>
@@ -94,6 +142,7 @@ export function App(): JSX.Element {
       <CameraPreviewPane
         scoringEnabled={gameplayStateMachine.isScoringEnabled}
         scoringSessionId={gameplayStateMachine.gameplayState.sessionId}
+        referenceChoreographyFrameSource={referenceChoreographyFrameSource}
         onScoringSnapshotChange={setLiveScoringSnapshot}
       />
     </main>

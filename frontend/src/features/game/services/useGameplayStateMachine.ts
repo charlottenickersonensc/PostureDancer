@@ -7,12 +7,13 @@ import {
 } from "../state/gameState";
 
 const countdownDurationSeconds = 3;
-const roundDurationMs = 30000;
+const defaultRoundDurationMs = 30000;
 const timerTickIntervalMs = 100;
 
 export type UseGameplayStateMachineParameters = {
   liveScore: number;
   liveCombo: number;
+  roundDurationMs?: number;
 };
 
 export type GameplayStateMachineSnapshot = {
@@ -30,7 +31,9 @@ export type GameplayStateMachineSnapshot = {
 export function useGameplayStateMachine({
   liveScore,
   liveCombo,
+  roundDurationMs,
 }: UseGameplayStateMachineParameters): GameplayStateMachineSnapshot {
+  const resolvedRoundDurationMs = roundDurationMs ?? defaultRoundDurationMs;
   const [gameplayState, setGameplayState] = useState<GameplayState>(createInitialGameplayState());
   const phaseStartedAtMsReference = useRef<number | null>(null);
   const liveScoreReference = useRef<number>(liveScore);
@@ -98,7 +101,7 @@ export function useGameplayStateMachine({
         }),
       );
 
-      if (elapsedPlayingMs >= roundDurationMs) {
+      if (elapsedPlayingMs >= resolvedRoundDurationMs) {
         phaseStartedAtMsReference.current = null;
         setGameplayState((currentState) =>
           transitionGameplayState(currentState, {
@@ -113,15 +116,15 @@ export function useGameplayStateMachine({
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [gameplayState.phase]);
+  }, [gameplayState.phase, resolvedRoundDurationMs]);
 
   const roundProgressRatio = useMemo(() => {
     if (gameplayState.phase !== "playing") {
       return 0;
     }
 
-    return Math.min(1, gameplayState.elapsedPlayingMs / roundDurationMs);
-  }, [gameplayState.elapsedPlayingMs, gameplayState.phase]);
+    return Math.min(1, gameplayState.elapsedPlayingMs / resolvedRoundDurationMs);
+  }, [gameplayState.elapsedPlayingMs, gameplayState.phase, resolvedRoundDurationMs]);
 
   return {
     gameplayState,
@@ -130,7 +133,7 @@ export function useGameplayStateMachine({
     isScoringEnabled: gameplayState.phase === "playing",
     roundProgressRatio,
     countdownDurationSeconds,
-    roundDurationMs,
+    roundDurationMs: resolvedRoundDurationMs,
     startRound,
     resetRound,
   };

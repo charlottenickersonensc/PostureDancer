@@ -34,6 +34,7 @@ export type UseLivePoseEstimationParameters = {
   mirrorModeEnabled: boolean;
   scoringEnabled: boolean;
   scoringSessionId: number;
+  referenceChoreographyFrameSource: ReferenceChoreographyFrameSource;
 };
 
 const metricsPublicationIntervalMs = 125;
@@ -63,6 +64,7 @@ export function useLivePoseEstimation({
   mirrorModeEnabled,
   scoringEnabled,
   scoringSessionId,
+  referenceChoreographyFrameSource,
 }: UseLivePoseEstimationParameters): PoseEstimationSnapshot {
   const [poseEstimationSnapshot, setPoseEstimationSnapshot] = useState<PoseEstimationSnapshot>(
     createInitialPoseEstimationSnapshot(),
@@ -76,7 +78,7 @@ export function useLivePoseEstimation({
   const activeMirrorModeReference = useRef<boolean>(mirrorModeEnabled);
   const activeScoringEnabledReference = useRef<boolean>(scoringEnabled);
   const referenceChoreographyFrameSourceReference = useRef<ReferenceChoreographyFrameSource>(
-    new ReferenceChoreographyFrameSource(),
+    referenceChoreographyFrameSource,
   );
   const choreographyStartTimestampReference = useRef<number | null>(null);
   const latestJudgmentReference = useRef<LiveJudgment>("N/A");
@@ -101,6 +103,11 @@ export function useLivePoseEstimation({
   useEffect(() => {
     activeScoringEnabledReference.current = scoringEnabled;
   }, [scoringEnabled]);
+
+  useEffect(() => {
+    referenceChoreographyFrameSourceReference.current = referenceChoreographyFrameSource;
+    resetLiveScoringMetrics();
+  }, [referenceChoreographyFrameSource, resetLiveScoringMetrics]);
 
   useEffect(() => {
     resetLiveScoringMetrics();

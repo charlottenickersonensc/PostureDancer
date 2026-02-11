@@ -5,16 +5,19 @@ import {
   useLivePoseEstimation,
   type LiveScoringSnapshot,
 } from "../../pose/hooks/useLivePoseEstimation";
+import type { ReferenceChoreographyFrameSource } from "../../scoring/services/referenceChoreographyFrameSource";
 
 export type CameraPreviewPaneProps = {
   scoringEnabled: boolean;
   scoringSessionId: number;
+  referenceChoreographyFrameSource: ReferenceChoreographyFrameSource;
   onScoringSnapshotChange?: (snapshot: LiveScoringSnapshot) => void;
 };
 
 export function CameraPreviewPane({
   scoringEnabled,
   scoringSessionId,
+  referenceChoreographyFrameSource,
   onScoringSnapshotChange,
 }: CameraPreviewPaneProps): JSX.Element {
   const videoElementReference = useRef<HTMLVideoElement>(null);
@@ -32,6 +35,7 @@ export function CameraPreviewPane({
     mirrorModeEnabled,
     scoringEnabled,
     scoringSessionId,
+    referenceChoreographyFrameSource,
   });
 
   useEffect(() => {
