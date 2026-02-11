@@ -1,75 +1,141 @@
+import { salsaStepOneChoreography } from "../../choreography/data/salsaStepOneChoreography";
+import type {
+  ChoreographyFrame,
+  ChoreographyStep,
+  ChoreographyTrack,
+} from "../../choreography/domain/choreographyTypes";
 import type { PoseLandmark } from "../domain/scoringTypes";
 
-const totalLandmarkCount = 33;
-const minimumCoordinateValue = 0;
-const maximumCoordinateValue = 1;
-export const referenceChoreographyLoopDurationMs = 4000;
+export type ReferenceChoreographyFrame = ChoreographyFrame;
+export const referenceChoreographyLoopDurationMs = salsaStepOneChoreography.durationMs;
 
-export type ReferenceChoreographyFrame = {
-  timestampMs: number;
-  landmarks: PoseLandmark[];
-};
+function normalizeTimestamp(track: ChoreographyTrack, timestampMs: number): number {
+  if (track.shouldLoop) {
+    return ((timestampMs % track.durationMs) + track.durationMs) % track.durationMs;
+  }
 
-function clampToNormalizedCoordinate(value: number): number {
-  return Math.max(minimumCoordinateValue, Math.min(maximumCoordinateValue, value));
+  return Math.max(0, Math.min(track.durationMs, timestampMs));
 }
 
-function createBaseLandmarks(): PoseLandmark[] {
-  return Array.from({ length: totalLandmarkCount }, () => ({
-    x: 0.5,
-    y: 0.5,
-    z: 0,
-    visibility: 1,
-  }));
+function interpolatePoseLandmark(
+  startLandmark: PoseLandmark,
+  endLandmark: PoseLandmark,
+  progressRatio: number,
+): PoseLandmark {
+  return {
+    x: startLandmark.x + (endLandmark.x - startLandmark.x) * progressRatio,
+    y: startLandmark.y + (endLandmark.y - startLandmark.y) * progressRatio,
+    z: startLandmark.z + (endLandmark.z - startLandmark.z) * progressRatio,
+    visibility:
+      startLandmark.visibility + (endLandmark.visibility - startLandmark.visibility) * progressRatio,
+  };
 }
 
-function setLandmark(
-  landmarks: PoseLandmark[],
-  landmarkIndex: number,
-  x: number,
-  y: number,
-  z: number,
-): void {
-  landmarks[landmarkIndex] = {
-    x: clampToNormalizedCoordinate(x),
-    y: clampToNormalizedCoordinate(y),
-    z,
-    visibility: 1,
+function interpolateFrame(
+  normalizedTimestampMs: number,
+  startFrame: ChoreographyFrame,
+  endFrame: ChoreographyFrame,
+): ReferenceChoreographyFrame {
+  const frameTimestampDeltaMs = endFrame.timestampMs - startFrame.timestampMs;
+  if (frameTimestampDeltaMs <= 0) {
+    return {
+      timestampMs: normalizedTimestampMs,
+      landmarks: startFrame.landmarks,
+    };
+  }
+
+  const frameProgressRatio =
+    (normalizedTimestampMs - startFrame.timestampMs) / frameTimestampDeltaMs;
+  const landmarks = startFrame.landmarks.map((startLandmark, landmarkIndex) => {
+    const endLandmark = endFrame.landmarks[landmarkIndex] ?? startLandmark;
+    return interpolatePoseLandmark(startLandmark, endLandmark, frameProgressRatio);
+  });
+
+  return {
+    timestampMs: normalizedTimestampMs,
+    landmarks,
   };
 }
 
 export class ReferenceChoreographyFrameSource {
+  private readonly choreographyTrack: ChoreographyTrack;
+
+  constructor(choreographyTrack: ChoreographyTrack = salsaStepOneChoreography) {
+    if (choreographyTrack.frames.length === 0) {
+      throw new Error("Reference choreography track must provide at least one frame.");
+    }
+
+    this.choreographyTrack = {
+      ...choreographyTrack,
+      frames: [...choreographyTrack.frames].sort((leftFrame, rightFrame) => {
+        return leftFrame.timestampMs - rightFrame.timestampMs;
+      }),
+    };
+  }
+
+  getTrack(): ChoreographyTrack {
+    return this.choreographyTrack;
+  }
+
+  getDurationMs(): number {
+    return this.choreographyTrack.durationMs;
+  }
+
+  getStepAt(timestampMs: number): ChoreographyStep | null {
+    const normalizedTimestampMs = normalizeTimestamp(this.choreographyTrack, timestampMs);
+
+    return (
+      this.choreographyTrack.steps.find(
+        (step) =>
+          normalizedTimestampMs >= step.startMs &&
+          normalizedTimestampMs < step.endMs,
+      ) ?? null
+    );
+  }
+
   getFrameAt(timestampMs: number): ReferenceChoreographyFrame {
-    const normalizedLoopTimestampMs =
-      ((timestampMs % referenceChoreographyLoopDurationMs) + referenceChoreographyLoopDurationMs) %
-      referenceChoreographyLoopDurationMs;
-    const cycleProgress = normalizedLoopTimestampMs / referenceChoreographyLoopDurationMs;
-    const basePhase = cycleProgress * Math.PI * 2;
+    const normalizedTimestampMs = normalizeTimestamp(this.choreographyTrack, timestampMs);
+    const frames = this.choreographyTrack.frames;
 
-    const lateralSway = Math.sin(basePhase) * 0.05;
-    const shoulderBounce = Math.sin(basePhase * 2) * 0.03;
-    const leftArmLift = (Math.sin(basePhase) + 1) * 0.1;
-    const rightArmLift = (Math.sin(basePhase + Math.PI) + 1) * 0.1;
-    const kneeBend = (Math.sin(basePhase * 2 - Math.PI / 2) + 1) * 0.04;
+    if (frames.length === 1) {
+      return {
+        timestampMs: normalizedTimestampMs,
+        landmarks: frames[0].landmarks,
+      };
+    }
 
-    const landmarks = createBaseLandmarks();
+    const firstFrame = frames[0];
+    const lastFrame = frames[frames.length - 1];
 
-    setLandmark(landmarks, 11, 0.38 + lateralSway, 0.26 + shoulderBounce, 0);
-    setLandmark(landmarks, 12, 0.62 + lateralSway, 0.26 - shoulderBounce, 0);
-    setLandmark(landmarks, 13, 0.33 + lateralSway, 0.44 - leftArmLift * 0.5, 0);
-    setLandmark(landmarks, 14, 0.67 + lateralSway, 0.44 - rightArmLift * 0.5, 0);
-    setLandmark(landmarks, 15, 0.29 + lateralSway, 0.58 - leftArmLift, 0);
-    setLandmark(landmarks, 16, 0.71 + lateralSway, 0.58 - rightArmLift, 0);
-    setLandmark(landmarks, 23, 0.44 + lateralSway, 0.58, 0);
-    setLandmark(landmarks, 24, 0.56 + lateralSway, 0.58, 0);
-    setLandmark(landmarks, 25, 0.43 + lateralSway, 0.78 - kneeBend, 0);
-    setLandmark(landmarks, 26, 0.57 + lateralSway, 0.78 - kneeBend, 0);
-    setLandmark(landmarks, 27, 0.42 + lateralSway, 0.95, 0);
-    setLandmark(landmarks, 28, 0.58 + lateralSway, 0.95, 0);
+    if (normalizedTimestampMs <= firstFrame.timestampMs) {
+      return {
+        timestampMs: normalizedTimestampMs,
+        landmarks: firstFrame.landmarks,
+      };
+    }
+
+    if (normalizedTimestampMs >= lastFrame.timestampMs) {
+      return {
+        timestampMs: normalizedTimestampMs,
+        landmarks: lastFrame.landmarks,
+      };
+    }
+
+    for (let frameIndex = 0; frameIndex < frames.length - 1; frameIndex += 1) {
+      const currentFrame = frames[frameIndex];
+      const nextFrame = frames[frameIndex + 1];
+
+      if (
+        normalizedTimestampMs >= currentFrame.timestampMs &&
+        normalizedTimestampMs <= nextFrame.timestampMs
+      ) {
+        return interpolateFrame(normalizedTimestampMs, currentFrame, nextFrame);
+      }
+    }
 
     return {
-      timestampMs,
-      landmarks,
+      timestampMs: normalizedTimestampMs,
+      landmarks: lastFrame.landmarks,
     };
   }
 }
